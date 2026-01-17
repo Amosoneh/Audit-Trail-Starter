@@ -89,26 +89,40 @@ Note: Because the JPA and Mongo starters are declared as `optional`, your applic
 
 5. Ensure the appropriate Spring Data starter and database driver are on your app's classpath and configured (JPA or Mongo).
 
+6. **Important**: Enable repository scanning in your application configuration:
+   - For JPA:
+     ```java
+     @Configuration
+     @EnableJpaRepositories(basePackages = "your.application.package.repositories")
+     public class YourJpaConfig {
+     }
+     ```
+   - For MongoDB:
+     ```java
+     @Configuration
+     @EnableMongoRepositories(basePackages = "your.application.package.repositories")
+     public class YourMongoConfig {
+     }
+     ```
+
 The starter's auto-configuration (`AuditTrailConfig`) registers:
 - `AuditTrailService<T, ID>` — saves audit entities via your repository
 - `AuditTrailAspect<T, ID>` — applies the AOP advice to `@Auditable` methods
 
-Beans are only created if a compatible `AuditTrailRepository<T, ID>` and `AuditTrailEntityFactory<T>` are present (ConditionalOnMissingBean used to avoid overriding your own beans).
+Beans are only created when a compatible `AuditTrailRepository<T, ID>` and `AuditTrailEntityFactory<T>` are present (`@ConditionalOnBean` ensures proper dependency management).
+
 
 
 ## Setup and Run (for this repository)
-Although this is primarily a library/starter, it includes a Spring Boot application class for local runs.
+This is a Spring Boot starter library, not a standalone application.
 
 - Build:
   - `./mvnw clean package`
 - Install to local Maven repo (for consumer projects to use):
   - `./mvnw clean install`
-- Run the included demo application (if desired):
-  - `./mvnw spring-boot:run`
-  - or run the generated executable jar:
-    - `java -jar target/audit-trail-starter-0.0.1-SNAPSHOT-exec.jar`
 
-Note: Running without an application-provided `AuditTrailRepository` and `AuditTrailEntityFactory` will start the context but the auditing feature won't be functional. Typically, you consume this dependency in another app where those beans exist.
+To use this starter, add it as a dependency to your Spring Boot application and follow the usage instructions above.
+
 
 
 ## Scripts and Commands
@@ -136,30 +150,32 @@ Starter-specific properties: none defined in this repo. The annotation and facto
 
 
 ## Entry Points and Auto-configuration
-- Entry point class (for local run): `com.enumverse.audittrailstarter.AuditTrailStarterApplication`
-- Auto-configuration import (for starter behavior):
+This is a Spring Boot starter library with no entry point class.
+
+- Auto-configuration imports:
   - `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports` contains:
     - `com.enumverse.audittrailstarter.infrastructure.adapter.config.AuditTrailConfig`
+    - `com.enumverse.audittrailstarter.infrastructure.adapter.config.AuditTrailJpaConfig`
+    - `com.enumverse.audittrailstarter.infrastructure.adapter.config.AuditTrailMongoConfig`
+
 
 
 ## Project Structure
 - `src/main/java/com/enumverse/audittrailstarter` — base package
-  - `AuditTrailStarterApplication.java` — optional main app class
   - `application/annotation/Auditable.java` — method-level annotation
   - `application/port/input/AuditTrailEntityFactory.java` — factory interface to build audit entities
   - `domain/service/AuditTrailService.java` — service to persist audit entities
   - `domain/service/aspect/AuditTrailAspect.java` — AOP aspect implementing audit logic
   - `infrastructure/adapter/config/` — configuration classes
     - `AuditTrailConfig.java` — defines `AuditTrailService` and `AuditTrailAspect` beans
-    - `AuditTrailJpaConfig.java` — conditional config intended for JPA
-    - `AuditTrailMongoConfig.java` — conditional config for MongoDB
+    - `AuditTrailJpaConfig.java` — conditional config for JPA (activated when JPA is on classpath)
+    - `AuditTrailMongoConfig.java` — conditional config for MongoDB (activated when MongoDB is on classpath)
   - `infrastructure/adapter/output/persistence/repository/` — repository abstractions
     - `AuditTrailRepository.java` — common base
     - `AuditTrailJpaRepository.java` — JPA specialization
     - `AuditTrailMongoRepository.java` — Mongo specialization
 - `src/main/resources` — resources
   - `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports` — registers auto-config
-  - `application.properties` — sets `spring.application.name`
 - `HELP.md` — general Spring Boot/Maven notes
 
 
@@ -169,10 +185,10 @@ No tests are present in this repository. TODO: Add unit tests for `AuditTrailAsp
 
 ## Known Limitations / TODOs
 - Publishing: TODO add instructions and coordinates once the artifact is published to a Maven repository (GitHub Packages/Maven Central).
-- JPA configuration: `AuditTrailJpaConfig` currently uses `@EnableMongoRepositories`. This appears unintended. TODO: Review and correct to enable JPA repositories (e.g., `@EnableJpaRepositories`) or adjust design if repositories are expected to be provided by consuming application.
 - Sample usage: TODO add example audit entity classes for both JPA and Mongo to the README or as a sample module.
 - Configuration properties: No custom properties exist; consider adding toggles for enabling/disabling auditing or customizing default behavior.
 - Error handling: The aspect passes thrown exceptions via `#error` variable; consider documenting common expression patterns and safe navigation.
+
 
 
 ## License

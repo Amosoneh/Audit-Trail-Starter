@@ -1,1 +1,3 @@
 com.enumverse.audittrailstarter.infrastructure.adapter.config.AuditTrailConfig
+com.enumverse.audittrailstarter.infrastructure.adapter.config.AuditTrailJpaConfig
+com.enumverse.audittrailstarter.infrastructure.adapter.config.AuditTrailMongoConfig
